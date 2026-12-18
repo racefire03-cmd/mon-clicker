@@ -8,21 +8,23 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#17332d;--panel:#1f453d;--line:#2f5d52;--mint:#d7eadf;--saffron:#f0a93b;--bean:#5a3320;--muted:#92b5a8}
+:root{--bg:#17332d;--panel:#1f453d;--line:#2f5d52;--mint:#d7eadf;--saffron:#f0a93b;--muted:#92b5a8}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
 body{background:var(--bg);color:var(--mint);font-family:"Bricolage Grotesque",system-ui,sans-serif;display:flex;flex-direction:column;min-height:100vh}
 .wrap{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,26rem);gap:1.5rem;max-width:62rem;width:100%;margin:0 auto;padding:1.5rem 1rem}
-.stage{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:.5rem;position:relative}
+.stage{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:.5rem}
 .money{font-size:clamp(2.6rem,9vw,4.6rem);font-weight:800;line-height:1;color:var(--saffron);font-variant-numeric:tabular-nums}
 .sub{color:var(--muted);margin:0}
-#bean{margin-top:1.5rem;width:min(70vw,17rem);aspect-ratio:1;border:0;border-radius:50%;background:var(--panel);box-shadow:0 0 0 .5rem var(--line);cursor:pointer;display:grid;place-items:center;transition:transform .08s}
+#bean{margin-top:1.5rem;width:min(70vw,17rem);aspect-ratio:1;border:0;border-radius:50%;background:var(--panel);box-shadow:0 0 0 .5rem var(--line);cursor:pointer;display:grid;place-items:center;transition:transform .08s;touch-action:manipulation}
 #bean:active{transform:scale(.94)}
-#bean:focus-visible,.up:focus-visible,a:focus-visible,.reset:focus-visible{outline:3px solid var(--saffron);outline-offset:3px}
+button:focus-visible,a:focus-visible{outline:3px solid var(--saffron);outline-offset:3px}
 #bean svg{width:72%;pointer-events:none}
 .pop{position:fixed;pointer-events:none;font-weight:800;color:var(--saffron);animation:rise .9s ease-out forwards;z-index:9}
 @keyframes rise{to{transform:translateY(-4rem);opacity:0}}
-@media (prefers-reduced-motion:reduce){.pop{animation:none;opacity:0}#bean{transition:none}}
+@keyframes pulse{50%{transform:scale(1.12)}}
+.gold{position:fixed;width:4.2rem;height:4.2rem;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,#ffe7a3,var(--saffron));box-shadow:0 0 0 .4rem rgba(240,169,59,.35);cursor:pointer;z-index:8;font-size:1.7rem;animation:pulse 1s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.pop{animation:none;opacity:0}.gold{animation:none}#bean{transition:none}}
 .shop{background:var(--panel);border-radius:.75rem;padding:1rem;align-self:start}
 .shop h2{font-size:1.1rem;margin:0 0 .6rem}
 .shop h2:not(:first-child){margin-top:1.2rem}
@@ -30,9 +32,16 @@ body{background:var(--bg);color:var(--mint);font-family:"Bricolage Grotesque",sy
 .up:disabled{opacity:.45;cursor:not-allowed}
 .up:not(:disabled):hover{border-color:var(--saffron)}
 .up b{display:block;font-weight:600}
-.up small{color:var(--muted)}
+.up small,.own{color:var(--muted)}
+.own{font-size:.85rem}
 .price{color:var(--saffron);font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
-.own{color:var(--muted);font-size:.85rem}
+.presti{border-color:var(--saffron)}
+.achs{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.5rem,1fr));gap:.4rem}
+.ach{border:1px dashed var(--line);border-radius:.5rem;padding:.4rem .5rem;font-size:.85rem;color:var(--muted)}
+.ach.on{border:1px solid var(--saffron);color:var(--mint)}
+.ach b{display:block}
+#toast{position:fixed;left:50%;bottom:4.5rem;transform:translateX(-50%);background:var(--saffron);color:#17332d;font-weight:600;padding:.6rem 1rem;border-radius:.5rem;opacity:0;pointer-events:none;transition:opacity .2s;z-index:10;max-width:90vw;text-align:center}
+#toast.show{opacity:1}
 footer{display:flex;flex-wrap:wrap;gap:1rem;justify-content:center;align-items:center;padding:1rem;border-top:1px solid var(--line);font-size:.9rem;color:var(--muted)}
 footer a{color:var(--saffron);font-weight:600}
 .reset{background:none;border:0;color:var(--muted);font:inherit;text-decoration:underline;cursor:pointer}
@@ -43,8 +52,8 @@ footer a{color:var(--saffron);font-weight:600}
 <main class="wrap">
   <section class="stage" aria-label="Zone de jeu">
     <p class="sub">Caisse du café (argent fictif)</p>
-    <div class="money" id="money" aria-live="off">0 €</div>
-    <p class="sub"><span id="cps">0</span> € par seconde · <span id="cpc">1</span> € par clic</p>
+    <div class="money" id="money">0 €</div>
+    <p class="sub"><span id="cps">0</span> €/s · <span id="cpc">1</span> € par clic · bonus <span id="mult">×1</span></p>
     <button id="bean" aria-label="Moudre un grain de café">
       <svg viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="50" cy="50" rx="30" ry="40" transform="rotate(25 50 50)" fill="#5a3320"/><path d="M38 17c14 18-14 28 2 46s2 20 6 22" transform="rotate(25 50 50) translate(2 -2)" stroke="#f0a93b" stroke-width="4" fill="none" stroke-linecap="round"/></svg>
     </button>
@@ -54,8 +63,13 @@ footer a{color:var(--saffron);font-weight:600}
     <div id="clickList"></div>
     <h2>Gagner sans cliquer</h2>
     <div id="autoList"></div>
+    <h2>Succursales</h2>
+    <button class="up presti" id="presti"><span><b>Ouvrir une succursale</b><small>Repart de zéro, mais chaque ★ donne +10 % de gains pour toujours.</small> <span class="own" id="stars"></span></span><span class="price" id="pgain"></span></button>
+    <h2>Succès <span class="own" id="achcount"></span></h2>
+    <div class="achs" id="achs"></div>
   </aside>
 </main>
+<div id="toast" role="status" aria-live="polite"></div>
 <footer>
   <span>Le jeu te plaît ? <a id="don" href="https://ko-fi.com/TON_PSEUDO" target="_blank" rel="noopener">Offre un café au créateur</a></span>
   <button class="reset" id="reset">Recommencer à zéro</button>
@@ -64,33 +78,52 @@ footer a{color:var(--saffron);font-weight:600}
 const CLICK_UPS=[
  {id:'moulin',name:'Moulin affûté',desc:'+1 € par clic',base:15,power:1},
  {id:'tasseur',name:'Tasseur pro',desc:'+5 € par clic',base:250,power:5},
- {id:'grains',name:'Grains d\u2019exception',desc:'+40 € par clic',base:5000,power:40}
+ {id:'grains',name:'Grains d\u2019exception',desc:'+40 € par clic',base:5000,power:40},
+ {id:'rare',name:'Cru rarissime',desc:'+300 € par clic',base:80000,power:300}
 ];
 const AUTO_UPS=[
  {id:'apprenti',name:'Apprenti barista',desc:'+1 €/s',base:50,cps:1},
  {id:'espresso',name:'Machine à espresso',desc:'+8 €/s',base:500,cps:8},
  {id:'cafe2',name:'Second café',desc:'+50 €/s',base:4000,cps:50},
  {id:'torre',name:'Torréfacterie',desc:'+300 €/s',base:30000,cps:300},
- {id:'franchise',name:'Franchise',desc:'+2 000 €/s',base:250000,cps:2000}
+ {id:'franchise',name:'Franchise',desc:'+2 000 €/s',base:250000,cps:2000},
+ {id:'import',name:'Import direct',desc:'+15 000 €/s',base:2000000,cps:15000}
+];
+const ACH=[
+ {id:'a1',n:'Premier grain',d:'1 clic',t:s=>s.clicks>=1},
+ {id:'a2',n:'Poignet chaud',d:'100 clics',t:s=>s.clicks>=100},
+ {id:'a3',n:'Moulin à vapeur',d:'1 000 clics',t:s=>s.clicks>=1000},
+ {id:'a4',n:'Premier millier',d:'Gagner 1 000 €',t:s=>s.life>=1e3},
+ {id:'a5',n:'Gros chiffre',d:'Gagner 100 000 €',t:s=>s.life>=1e5},
+ {id:'a6',n:'Millionnaire',d:'Gagner 1 M €',t:s=>s.life>=1e6},
+ {id:'a7',n:'Équipe au complet',d:'10 apprentis',t:s=>(s.counts.apprenti||0)>=10},
+ {id:'a8',n:'Chasseur d\u2019or',d:'Attraper un grain doré',t:s=>s.gold>=1},
+ {id:'a9',n:'Deuxième adresse',d:'Ouvrir une succursale',t:s=>s.stars>=1}
 ];
 const KEY='torrefacteur-save-v1';
-const ALL=[...CLICK_UPS,...AUTO_UPS];
-let state={money:0,counts:{},last:Date.now()};
+const fresh=()=>({money:0,run:0,life:0,clicks:0,gold:0,counts:{},stars:0,ach:{},last:Date.now()});
+let state=fresh();
 const nf=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0});
 const cf=new Intl.NumberFormat('fr-FR',{notation:'compact',maximumFractionDigits:2});
 const fmt=n=>n<10000?nf.format(Math.floor(n)):cf.format(n);
+const $=id=>document.getElementById(id);
 const count=id=>state.counts[id]||0;
 const cost=u=>Math.ceil(u.base*Math.pow(1.15,count(u.id)));
-const perClick=()=>1+CLICK_UPS.reduce((s,u)=>s+u.power*count(u.id),0);
-const perSec=()=>AUTO_UPS.reduce((s,u)=>s+u.cps*count(u.id),0);
+const mult=()=>1+0.1*state.stars+0.01*Object.keys(state.ach).length;
+const perClick=()=>(1+CLICK_UPS.reduce((s,u)=>s+u.power*count(u.id),0))*mult();
+const perSec=()=>AUTO_UPS.reduce((s,u)=>s+u.cps*count(u.id),0)*mult();
+const potential=()=>Math.floor(Math.sqrt(state.run/100000));
+const earn=n=>{state.money+=n;state.run+=n;state.life+=n;};
 
 function load(){
   try{
     const s=JSON.parse(localStorage.getItem(KEY));
     if(s&&typeof s.money==='number'){
-      state=s;
+      state=Object.assign(fresh(),s);
+      if(s.life===undefined){state.run=state.life=s.money;}
       const secs=Math.min((Date.now()-(s.last||Date.now()))/1000,8*3600);
-      state.money+=secs*perSec()*0.5; // gains hors-ligne à 50 %
+      const off=secs*perSec()*0.5; // gains hors-ligne à 50 %
+      if(off>=1){earn(off);setTimeout(()=>toast('Pendant ton absence : +'+fmt(off)+' €'),600);}
     }
   }catch(e){}
 }
@@ -98,14 +131,18 @@ function save(){
   state.last=Date.now();
   try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}
 }
-
+let tt;
+function toast(msg){
+  const t=$('toast');t.textContent=msg;t.classList.add('show');
+  clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),3200);
+}
 function build(list,host){
   list.forEach(u=>{
     const b=document.createElement('button');
     b.className='up';b.dataset.id=u.id;
     b.innerHTML='<span><b>'+u.name+'</b><small>'+u.desc+'</small> <span class="own"></span></span><span class="price"></span>';
     b.addEventListener('click',()=>buy(u));
-    document.getElementById(host).appendChild(b);
+    $(host).appendChild(b);
   });
 }
 function buy(u){
@@ -115,22 +152,36 @@ function buy(u){
   state.counts[u.id]=count(u.id)+1;
   save();render();
 }
+function checkAch(){
+  ACH.forEach(a=>{
+    if(!state.ach[a.id]&&a.t(state)){
+      state.ach[a.id]=1;toast('Succès : '+a.n+' (+1 % de gains)');save();
+    }
+  });
+}
 function render(){
-  document.getElementById('money').textContent=fmt(state.money)+' €';
-  document.getElementById('cps').textContent=fmt(perSec());
-  document.getElementById('cpc').textContent=fmt(perClick());
-  ALL.forEach(u=>{
+  $('money').textContent=fmt(state.money)+' €';
+  $('cps').textContent=fmt(perSec());
+  $('cpc').textContent=fmt(perClick());
+  $('mult').textContent='×'+mult().toFixed(2).replace('.',',');
+  [...CLICK_UPS,...AUTO_UPS].forEach(u=>{
     const b=document.querySelector('.up[data-id="'+u.id+'"]');
     const c=cost(u);
     b.querySelector('.price').textContent=fmt(c)+' €';
     b.querySelector('.own').textContent=count(u.id)?'(×'+count(u.id)+')':'';
     b.disabled=state.money<c;
   });
+  const p=potential();
+  $('presti').disabled=p<1;
+  $('pgain').textContent=p>=1?'+'+p+' ★':'dès 100 k €';
+  $('stars').textContent=state.stars?'('+state.stars+' ★)':'';
+  ACH.forEach(a=>{$('ach-'+a.id).classList.toggle('on',!!state.ach[a.id]);});
+  $('achcount').textContent='('+Object.keys(state.ach).length+'/'+ACH.length+')';
 }
 
-document.getElementById('bean').addEventListener('click',e=>{
+$('bean').addEventListener('click',e=>{
   const gain=perClick();
-  state.money+=gain;
+  state.clicks++;earn(gain);
   const r=e.currentTarget.getBoundingClientRect();
   const x=e.clientX||r.left+r.width/2, y=e.clientY||r.top+r.height/2;
   const p=document.createElement('div');
@@ -140,17 +191,50 @@ document.getElementById('bean').addEventListener('click',e=>{
   setTimeout(()=>p.remove(),900);
   render();
 });
-document.getElementById('reset').addEventListener('click',()=>{
-  if(confirm('Tout effacer et recommencer à zéro ?')){
-    state={money:0,counts:{},last:Date.now()};
-    save();render();
+$('presti').addEventListener('click',()=>{
+  const p=potential();
+  if(p<1||!confirm('Ouvrir une succursale : tu repars de zéro et gagnes '+p+' ★ (+'+(p*10)+' % de gains). Continuer ?'))return;
+  state.stars+=p;state.money=0;state.run=0;state.counts={};
+  checkAch();save();render();
+  toast('Nouvelle succursale ouverte ! +'+p+' ★');
+});
+$('reset').addEventListener('click',()=>{
+  if(confirm('Tout effacer, y compris les ★ et les succès ?')){
+    state=fresh();save();render();
   }
 });
 
+// Grain doré : apparaît de temps en temps, à attraper pour un gros bonus
+function scheduleGold(first){
+  setTimeout(()=>{
+    const g=document.createElement('button');
+    g.className='gold';g.textContent='\u2615';g.setAttribute('aria-label','Grain doré : cliquer pour un bonus');
+    g.style.left=(8+Math.random()*78)+'vw';g.style.top=(12+Math.random()*65)+'vh';
+    const gone=setTimeout(()=>g.remove(),10000);
+    g.addEventListener('click',()=>{
+      clearTimeout(gone);g.remove();
+      const bonus=Math.max(perSec()*60,perClick()*100);
+      earn(bonus);state.gold++;
+      toast('Grain doré ! +'+fmt(bonus)+' €');
+      checkAch();render();
+    });
+    document.body.appendChild(g);
+    scheduleGold(false);
+  },first?20000:40000+Math.random()*40000);
+}
+
 build(CLICK_UPS,'clickList');
 build(AUTO_UPS,'autoList');
-load();render();
-setInterval(()=>{state.money+=perSec()/10;render();},100);
+ACH.forEach(a=>{
+  const d=document.createElement('div');
+  d.className='ach';d.id='ach-'+a.id;
+  d.innerHTML='<b>'+a.n+'</b>'+a.d;
+  $('achs').appendChild(d);
+});
+$('don').href='https://ko-fi.com/TON_PSEUDO';
+load();render();scheduleGold(true);
+let tick=0;
+setInterval(()=>{earn(perSec()/10);if(++tick%10===0)checkAch();render();},100);
 setInterval(save,5000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
 window.addEventListener('beforeunload',save);
