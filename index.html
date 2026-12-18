@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Torréfacteur – le jeu du café qui rapporte</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#17332d;--panel:#1f453d;--line:#2f5d52;--mint:#d7eadf;--saffron:#f0a93b;--bean:#5a3320;--muted:#92b5a8}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--mint);font-family:"Bricolage Grotesque",system-ui,sans-serif;display:flex;flex-direction:column;min-height:100vh}
+.wrap{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,26rem);gap:1.5rem;max-width:62rem;width:100%;margin:0 auto;padding:1.5rem 1rem}
+.stage{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:.5rem;position:relative}
+.money{font-size:clamp(2.6rem,9vw,4.6rem);font-weight:800;line-height:1;color:var(--saffron);font-variant-numeric:tabular-nums}
+.sub{color:var(--muted);margin:0}
+#bean{margin-top:1.5rem;width:min(70vw,17rem);aspect-ratio:1;border:0;border-radius:50%;background:var(--panel);box-shadow:0 0 0 .5rem var(--line);cursor:pointer;display:grid;place-items:center;transition:transform .08s}
+#bean:active{transform:scale(.94)}
+#bean:focus-visible,.up:focus-visible,a:focus-visible,.reset:focus-visible{outline:3px solid var(--saffron);outline-offset:3px}
+#bean svg{width:72%;pointer-events:none}
+.pop{position:fixed;pointer-events:none;font-weight:800;color:var(--saffron);animation:rise .9s ease-out forwards;z-index:9}
+@keyframes rise{to{transform:translateY(-4rem);opacity:0}}
+@media (prefers-reduced-motion:reduce){.pop{animation:none;opacity:0}#bean{transition:none}}
+.shop{background:var(--panel);border-radius:.75rem;padding:1rem;align-self:start}
+.shop h2{font-size:1.1rem;margin:0 0 .6rem}
+.shop h2:not(:first-child){margin-top:1.2rem}
+.up{display:flex;justify-content:space-between;align-items:center;gap:.75rem;width:100%;text-align:left;background:transparent;color:inherit;font:inherit;border:1px solid var(--line);border-radius:.5rem;padding:.65rem .8rem;margin-bottom:.45rem;cursor:pointer}
+.up:disabled{opacity:.45;cursor:not-allowed}
+.up:not(:disabled):hover{border-color:var(--saffron)}
+.up b{display:block;font-weight:600}
+.up small{color:var(--muted)}
+.price{color:var(--saffron);font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.own{color:var(--muted);font-size:.85rem}
+footer{display:flex;flex-wrap:wrap;gap:1rem;justify-content:center;align-items:center;padding:1rem;border-top:1px solid var(--line);font-size:.9rem;color:var(--muted)}
+footer a{color:var(--saffron);font-weight:600}
+.reset{background:none;border:0;color:var(--muted);font:inherit;text-decoration:underline;cursor:pointer}
+@media (max-width:760px){.wrap{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <section class="stage" aria-label="Zone de jeu">
+    <p class="sub">Caisse du café (argent fictif)</p>
+    <div class="money" id="money" aria-live="off">0 €</div>
+    <p class="sub"><span id="cps">0</span> € par seconde · <span id="cpc">1</span> € par clic</p>
+    <button id="bean" aria-label="Moudre un grain de café">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="50" cy="50" rx="30" ry="40" transform="rotate(25 50 50)" fill="#5a3320"/><path d="M38 17c14 18-14 28 2 46s2 20 6 22" transform="rotate(25 50 50) translate(2 -2)" stroke="#f0a93b" stroke-width="4" fill="none" stroke-linecap="round"/></svg>
+    </button>
+  </section>
+  <aside class="shop" aria-label="Boutique">
+    <h2>Améliorer le clic</h2>
+    <div id="clickList"></div>
+    <h2>Gagner sans cliquer</h2>
+    <div id="autoList"></div>
+  </aside>
+</main>
+<footer>
+  <span>Le jeu te plaît ? <a id="don" href="https://ko-fi.com/TON_PSEUDO" target="_blank" rel="noopener">Offre un café au créateur</a></span>
+  <button class="reset" id="reset">Recommencer à zéro</button>
+</footer>
+<script>
+const CLICK_UPS=[
+ {id:'moulin',name:'Moulin affûté',desc:'+1 € par clic',base:15,power:1},
+ {id:'tasseur',name:'Tasseur pro',desc:'+5 € par clic',base:250,power:5},
+ {id:'grains',name:'Grains d\u2019exception',desc:'+40 € par clic',base:5000,power:40}
+];
+const AUTO_UPS=[
+ {id:'apprenti',name:'Apprenti barista',desc:'+1 €/s',base:50,cps:1},
+ {id:'espresso',name:'Machine à espresso',desc:'+8 €/s',base:500,cps:8},
+ {id:'cafe2',name:'Second café',desc:'+50 €/s',base:4000,cps:50},
+ {id:'torre',name:'Torréfacterie',desc:'+300 €/s',base:30000,cps:300},
+ {id:'franchise',name:'Franchise',desc:'+2 000 €/s',base:250000,cps:2000}
+];
+const KEY='torrefacteur-save-v1';
+const ALL=[...CLICK_UPS,...AUTO_UPS];
+let state={money:0,counts:{},last:Date.now()};
+const nf=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0});
+const cf=new Intl.NumberFormat('fr-FR',{notation:'compact',maximumFractionDigits:2});
+const fmt=n=>n<10000?nf.format(Math.floor(n)):cf.format(n);
+const count=id=>state.counts[id]||0;
+const cost=u=>Math.ceil(u.base*Math.pow(1.15,count(u.id)));
+const perClick=()=>1+CLICK_UPS.reduce((s,u)=>s+u.power*count(u.id),0);
+const perSec=()=>AUTO_UPS.reduce((s,u)=>s+u.cps*count(u.id),0);
+
+function load(){
+  try{
+    const s=JSON.parse(localStorage.getItem(KEY));
+    if(s&&typeof s.money==='number'){
+      state=s;
+      const secs=Math.min((Date.now()-(s.last||Date.now()))/1000,8*3600);
+      state.money+=secs*perSec()*0.5; // gains hors-ligne à 50 %
+    }
+  }catch(e){}
+}
+function save(){
+  state.last=Date.now();
+  try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}
+}
+
+function build(list,host){
+  list.forEach(u=>{
+    const b=document.createElement('button');
+    b.className='up';b.dataset.id=u.id;
+    b.innerHTML='<span><b>'+u.name+'</b><small>'+u.desc+'</small> <span class="own"></span></span><span class="price"></span>';
+    b.addEventListener('click',()=>buy(u));
+    document.getElementById(host).appendChild(b);
+  });
+}
+function buy(u){
+  const c=cost(u);
+  if(state.money<c)return;
+  state.money-=c;
+  state.counts[u.id]=count(u.id)+1;
+  save();render();
+}
+function render(){
+  document.getElementById('money').textContent=fmt(state.money)+' €';
+  document.getElementById('cps').textContent=fmt(perSec());
+  document.getElementById('cpc').textContent=fmt(perClick());
+  ALL.forEach(u=>{
+    const b=document.querySelector('.up[data-id="'+u.id+'"]');
+    const c=cost(u);
+    b.querySelector('.price').textContent=fmt(c)+' €';
+    b.querySelector('.own').textContent=count(u.id)?'(×'+count(u.id)+')':'';
+    b.disabled=state.money<c;
+  });
+}
+
+document.getElementById('bean').addEventListener('click',e=>{
+  const gain=perClick();
+  state.money+=gain;
+  const r=e.currentTarget.getBoundingClientRect();
+  const x=e.clientX||r.left+r.width/2, y=e.clientY||r.top+r.height/2;
+  const p=document.createElement('div');
+  p.className='pop';p.textContent='+'+fmt(gain);
+  p.style.left=(x-10+Math.random()*20)+'px';p.style.top=(y-20)+'px';
+  document.body.appendChild(p);
+  setTimeout(()=>p.remove(),900);
+  render();
+});
+document.getElementById('reset').addEventListener('click',()=>{
+  if(confirm('Tout effacer et recommencer à zéro ?')){
+    state={money:0,counts:{},last:Date.now()};
+    save();render();
+  }
+});
+
+build(CLICK_UPS,'clickList');
+build(AUTO_UPS,'autoList');
+load();render();
+setInterval(()=>{state.money+=perSec()/10;render();},100);
+setInterval(save,5000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
+window.addEventListener('beforeunload',save);
+</script>
+</body>
+</html>
